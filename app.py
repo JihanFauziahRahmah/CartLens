@@ -491,10 +491,11 @@ st.markdown(
     """
     <style>
     @import url('https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap');
-    html, body, [class*="css"], [data-testid="stSidebar"] * {
-        font-family: 'Plus Jakarta Sans', sans-serif !important;
+    html, body, [class*="css"] {
+        font-family: 'Plus Jakarta Sans', sans-serif;
     }
     [data-testid="stSidebarNav"] a span {
+        font-family: 'Plus Jakarta Sans', sans-serif;
         font-size: 0.95rem !important;
         font-weight: 500 !important;
         letter-spacing: 0.01em;
