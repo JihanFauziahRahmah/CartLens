@@ -5,3 +5,6 @@ numpy
 pillow
 joblib
 scikit-learn
+torch
+transformers
+accelerate

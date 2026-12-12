@@ -1,3 +1,5 @@
 __pycache__/
 *.pyc
 *.joblib
+model_indobert/
+model_indobert_kelas/
