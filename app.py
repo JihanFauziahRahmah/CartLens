@@ -73,19 +73,62 @@ def show_result(items, bundle, ambang, key):
     if base_key not in st.session_state:
         st.session_state[base_key] = classify(items, bundle, ambang) if items else pd.DataFrame(columns=KOLOM)
     st.subheader("Hasil (bisa kamu koreksi)")
-    st.caption("Ubah kategori atau jenis (kebutuhan/keinginan) lewat dropdown, edit nama atau harga, atau tambah dan hapus baris.")
-    edited = st.data_editor(
-        st.session_state[base_key], key=f"editor_{key}", num_rows="dynamic", use_container_width=True,
-        column_config={
-            "item": st.column_config.TextColumn("Item"),
-            "kategori": st.column_config.SelectboxColumn("Kategori", options=bundle["kategori"]),
-            "jenis": st.column_config.SelectboxColumn("Jenis", options=JENIS_OPTIONS,
-                                                      help="Pilih kebutuhan atau keinginan."),
-            "harga": st.column_config.NumberColumn("Harga (Rp)", min_value=0, step=500, format="%d"),
-            "keyakinan": st.column_config.NumberColumn("Keyakinan", disabled=True),
-            "cek": st.column_config.TextColumn("Status", disabled=True),
-        },
-    )
+    st.caption("Ubah nama, kategori, jenis (kebutuhan/keinginan), atau harga di tiap kartu item.")
+
+    df_src = st.session_state[base_key].copy()
+    rows_edited = []
+    del_idx = None
+    kat_opts = list(bundle["kategori"])
+
+    for idx, row in df_src.iterrows():
+        with st.container(border=True):
+            r1, r2, r3 = st.columns([2.2, 1.3, 0.45], vertical_alignment="bottom")
+            with r1:
+                nama_val = st.text_input("Item", value=str(row.get("item", "")), key=f"it_{key}_{idx}")
+            with r2:
+                harga_val = st.number_input(
+                    "Harga (Rp)", min_value=0, step=500, value=int(row.get("harga", 0) or 0), key=f"hg_{key}_{idx}"
+                )
+            with r3:
+                if st.button("🗑️", key=f"del_{key}_{idx}", help="Hapus item"):
+                    del_idx = idx
+
+            c_kat, c_jen = st.columns(2)
+            with c_kat:
+                cur_kat = str(row.get("kategori", kat_opts[0]))
+                kat_idx = kat_opts.index(cur_kat) if cur_kat in kat_opts else 0
+                kat_val = st.selectbox("Kategori", options=kat_opts, index=kat_idx, key=f"kt_{key}_{idx}")
+            with c_jen:
+                cur_jen = str(row.get("jenis", JENIS_OPTIONS[0]))
+                jen_idx = JENIS_OPTIONS.index(cur_jen) if cur_jen in JENIS_OPTIONS else 0
+                jen_val = st.selectbox("Jenis", options=JENIS_OPTIONS, index=jen_idx, key=f"jn_{key}_{idx}")
+
+        rows_edited.append({
+            "item": nama_val,
+            "kategori": kat_val,
+            "jenis": jen_val,
+            "harga": harga_val,
+            "keyakinan": float(row.get("keyakinan", 1.0) or 1.0),
+            "cek": str(row.get("cek", "✅")),
+        })
+
+    if del_idx is not None:
+        st.session_state[base_key] = df_src.drop(index=del_idx).reset_index(drop=True)
+        st.rerun()
+
+    if st.button("➕ Tambah item", key=f"add_{key}"):
+        new_row = pd.DataFrame([{
+            "item": "",
+            "kategori": kat_opts[0],
+            "jenis": JENIS_OPTIONS[0],
+            "harga": 0,
+            "keyakinan": 1.0,
+            "cek": "✅",
+        }])
+        st.session_state[base_key] = pd.concat([pd.DataFrame(rows_edited), new_row], ignore_index=True)
+        st.rerun()
+
+    edited = pd.DataFrame(rows_edited, columns=KOLOM)
     final = lengkapi_tabel(edited, _Prediktor(bundle))
     if final.empty:
         return
