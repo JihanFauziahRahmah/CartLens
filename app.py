@@ -90,7 +90,6 @@ def show_result(items, bundle, ambang, key):
     if final.empty:
         return
     use_rp = final["harga"].sum() > 0
-    summary = final.groupby("kategori")["harga"].sum() if use_rp else final.groupby("kategori").size()
     pj = final.groupby("jenis_pakai")["harga"].sum() if use_rp else final.groupby("jenis_pakai").size()
 
     m1, m2, m3 = st.columns(3)
@@ -98,26 +97,11 @@ def show_result(items, bundle, ambang, key):
     m2.metric("Kebutuhan", rp(pj.get("kebutuhan", 0)) if use_rp else f"{int(pj.get('kebutuhan', 0))} item")
     m3.metric("Keinginan", rp(pj.get("keinginan", 0)) if use_rp else f"{int(pj.get('keinginan', 0))} item")
 
-    with st.expander("📊 Grafik pengeluaran per kategori", expanded=False):
-        st.caption("Pengeluaran per kategori" + (" (Rp)" if use_rp else " (jumlah item)"))
-        st.bar_chart(summary)
-
-    t1, t2, t3 = st.columns([1.2, 1.4, 1.4], vertical_alignment="bottom")
+    t1, t2 = st.columns([1.2, 1.8], vertical_alignment="bottom")
     with t1:
         tgl = st.date_input("Tanggal struk", value=date.today(), key=f"tgl_{key}")
     with t2:
         simpan_klik = st.button("Simpan ke History", key=f"save_{key}", type="primary", use_container_width=True)
-    with t3:
-        st.download_button(
-            "Unduh CSV",
-            final[["item", "kategori"]].rename(columns={"item": "item_name", "kategori": "label"})
-                .to_csv(index=False).encode("utf-8"),
-            file_name="hasil_koreksi.csv",
-            mime="text/csv",
-            key=f"dl_{key}",
-            use_container_width=True,
-            help="Format sama dengan data/labeled_9kat_final.csv, bisa ditambahkan ke data latih.",
-        )
 
     if simpan_klik:
         riw = st.session_state.setdefault("riwayat", {})
