@@ -14,6 +14,7 @@ from insight_utils import budget_kating, cari_anomali
 from receipt_utils import footer_start, group_lines, normalize_lines, parse_items
 
 st.set_page_config(page_title="CartLens", page_icon="🧾", layout="wide")
+from supabase_utils import clear_riwayat, load_riwayat, save_struk
 KOLOM = ["item", "kategori", "jenis", "harga", "keyakinan", "cek"]
 MODE_AWAL = os.environ.get("CARTLENS_MODE", modeling.MODE_DEFAULT)
 
@@ -109,6 +110,7 @@ def show_result(items, bundle, ambang, key):
             riw = st.session_state.setdefault("riwayat", {})
             riw[key] = final[["item", "kategori", "jenis", "harga"]].assign(
                 struk=str(key)[:40], tanggal=tgl.isoformat())
+            save_struk(key, riw[key])
             st.success("Tersimpan. Lihat di menu **History Bulanan** atau **Insight** di sidebar. Menyimpan ulang struk yang sama menggantinya.")
     with t2:
         st.download_button(
@@ -320,6 +322,7 @@ def page_history_bulanan():
     with d2:
         if st.button("Kosongkan riwayat", key="btn_clear_hist"):
             st.session_state["riwayat"] = {}
+            clear_riwayat()
             st.rerun()
 
 
@@ -486,6 +489,9 @@ def page_upload_struk():
 st.session_state.setdefault("cfg_mode", "cadangan" if MODE_AWAL == "cadangan" else "kelas")
 st.session_state.setdefault("cfg_ambang", float(modeling.AMBANG_DEFAULT))
 st.session_state.setdefault("cfg_show_raw", False)
+if "riwayat_synced" not in st.session_state:
+    st.session_state.setdefault("riwayat", {}).update(load_riwayat())
+    st.session_state["riwayat_synced"] = True
 
 st.markdown(
     """

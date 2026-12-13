@@ -19,6 +19,7 @@ import streamlit as st
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))  # supaya modul di folder utama bisa diimpor
 import modeling  # noqa: E402
+from supabase_utils import save_struk  # noqa: E402
 from budget_utils import JENIS_OPTIONS, default_jenis, jenis_pakai, rp  # noqa: E402
 
 KUNCI = "cl_"                      # awalan semua kunci session_state halaman ini
@@ -277,6 +278,7 @@ def main():
                 riw = st.session_state.setdefault("riwayat", {})
                 riw[f"cartlens_{no}"] = final[["item", "kategori", "jenis", "harga"]].assign(
                     struk=f"CartLens #{no:04d}", tanggal=st.session_state[KUNCI + "tanggal"].isoformat())
+                save_struk(f"cartlens_{no}", riw[f"cartlens_{no}"])
                 st.success("Tersimpan! Buka menu **History Bulanan** atau **Insight** di sidebar.")
         with s2:
             if st.button("🆕 Struk baru", key=KUNCI + "baru"):
