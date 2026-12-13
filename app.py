@@ -496,12 +496,18 @@ if "riwayat_synced" not in st.session_state:
 st.markdown(
     """
     <style>
-    @import url('https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap');
+    @import url('https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700&family=Syne:wght@600;700;800&family=Tenor+Sans&display=swap');
     html, body, [class*="css"] {
-        font-family: 'Plus Jakarta Sans', sans-serif;
+        font-family: 'Poppins', sans-serif;
+    }
+    h1, .cl-judul {
+        font-family: 'Syne', sans-serif !important;
+    }
+    h2, h3, .cl-sub {
+        font-family: 'Tenor Sans', sans-serif !important;
     }
     [data-testid="stSidebarNav"] a span {
-        font-family: 'Plus Jakarta Sans', sans-serif;
+        font-family: 'Poppins', sans-serif;
         font-size: 0.95rem !important;
         font-weight: 500 !important;
         letter-spacing: 0.01em;
