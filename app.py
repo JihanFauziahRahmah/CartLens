@@ -91,35 +91,41 @@ def show_result(items, bundle, ambang, key):
         return
     use_rp = final["harga"].sum() > 0
     summary = final.groupby("kategori")["harga"].sum() if use_rp else final.groupby("kategori").size()
-    c1, c2 = st.columns([1, 2])
-    with c1:
-        st.metric("Kategori utama struk", summary.idxmax())
-        if use_rp:
-            st.metric("Total item", rp(final["harga"].sum()))
-            pj = final.groupby("jenis_pakai")["harga"].sum()
-            st.caption("Kebutuhan " + rp(pj.get("kebutuhan", 0)) + " · Keinginan " + rp(pj.get("keinginan", 0))
-                       + " · Belum ditentukan " + rp(pj.get("belum ditentukan", 0)))
-    with c2:
+    pj = final.groupby("jenis_pakai")["harga"].sum() if use_rp else final.groupby("jenis_pakai").size()
+
+    m1, m2, m3 = st.columns(3)
+    m1.metric("Total belanja", rp(final["harga"].sum()) if use_rp else f"{len(final)} item")
+    m2.metric("Kebutuhan", rp(pj.get("kebutuhan", 0)) if use_rp else f"{int(pj.get('kebutuhan', 0))} item")
+    m3.metric("Keinginan", rp(pj.get("keinginan", 0)) if use_rp else f"{int(pj.get('keinginan', 0))} item")
+
+    with st.expander("📊 Grafik pengeluaran per kategori", expanded=False):
         st.caption("Pengeluaran per kategori" + (" (Rp)" if use_rp else " (jumlah item)"))
         st.bar_chart(summary)
 
-    t1, t2, t3 = st.columns(3)
+    t1, t2, t3 = st.columns([1.2, 1.4, 1.4], vertical_alignment="bottom")
     with t1:
         tgl = st.date_input("Tanggal struk", value=date.today(), key=f"tgl_{key}")
-        if st.button("Simpan ke ringkasan bulanan", key=f"save_{key}", type="primary"):
-            riw = st.session_state.setdefault("riwayat", {})
-            riw[key] = final[["item", "kategori", "jenis", "harga"]].assign(
-                struk=str(key)[:40], tanggal=tgl.isoformat())
-            save_struk(key, riw[key])
-            st.success("Tersimpan. Lihat di menu **History Bulanan** atau **Insight** di sidebar. Menyimpan ulang struk yang sama menggantinya.")
     with t2:
+        simpan_klik = st.button("Simpan ke History", key=f"save_{key}", type="primary", use_container_width=True)
+    with t3:
         st.download_button(
-            "Unduh hasil koreksi (CSV)",
+            "Unduh CSV",
             final[["item", "kategori"]].rename(columns={"item": "item_name", "kategori": "label"})
                 .to_csv(index=False).encode("utf-8"),
-            file_name="hasil_koreksi.csv", mime="text/csv",
+            file_name="hasil_koreksi.csv",
+            mime="text/csv",
             key=f"dl_{key}",
-            help="Format sama dengan data/labeled_9kat_final.csv, bisa ditambahkan ke data latih.")
+            use_container_width=True,
+            help="Format sama dengan data/labeled_9kat_final.csv, bisa ditambahkan ke data latih.",
+        )
+
+    if simpan_klik:
+        riw = st.session_state.setdefault("riwayat", {})
+        riw[key] = final[["item", "kategori", "jenis", "harga"]].assign(
+            struk=str(key)[:40], tanggal=tgl.isoformat()
+        )
+        save_struk(key, riw[key])
+        st.success("Tersimpan. Lihat di menu **History Bulanan** atau **Insight** di sidebar. Menyimpan ulang struk yang sama menggantinya.")
 
 
 def _tampil_budget_item(data, penghasilan):
@@ -377,7 +383,7 @@ def page_insight():
 
 def page_upload_struk():
     st.title("🧾 CartLens")
-    st.write("Masukkan foto struk. Sistem membaca itemnya, menebak kategori, lalu menghitung kebutuhan, keinginan, dan sisa uang.")
+    st.write("Unggah struk belanjamu")
 
     with st.sidebar:
         st.markdown(
@@ -441,19 +447,21 @@ def page_upload_struk():
         st.error(str(e))
         st.stop()
 
-    sumber = st.radio("Sumber gambar", ["Upload file", "Kamera"], horizontal=True)
-    image, key = None, None
-    if sumber == "Upload file":
-        up = st.file_uploader("Pilih foto struk", type=["png", "jpg", "jpeg", "webp"])
-        if up:
-            image, key = Image.open(up), f"up_{up.name}_{up.size}"
-    elif sumber == "Kamera":
-        cam = st.camera_input("Foto struk")
-        if cam:
-            image, key = Image.open(cam), f"cam_{cam.size}_{hash(cam.getvalue())}"
+    with st.container(border=True):
+        sumber = st.radio("Sumber gambar", ["Upload file", "Kamera"], horizontal=True)
+        image, key = None, None
+        if sumber == "Upload file":
+            up = st.file_uploader("Pilih foto struk", type=["png", "jpg", "jpeg", "webp"])
+            if up:
+                image, key = Image.open(up), f"up_{up.name}_{up.size}"
+        elif sumber == "Kamera":
+            cam = st.camera_input("Foto struk")
+            if cam:
+                image, key = Image.open(cam), f"cam_{cam.size}_{hash(cam.getvalue())}"
 
     if image is not None:
-        col_img, col_res = st.columns([1, 2])
+        st.divider()
+        col_img, col_res = st.columns([1, 2.3])
         with col_img:
             st.image(image, caption="Struk", use_container_width=True)
         with col_res:
